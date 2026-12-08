@@ -66,6 +66,23 @@ Run `pytest` (32 tests). Each compares the code with a number established indepe
   whether real order books have enough size at the quoted price.
 
 The agent skill in `.agents/skills/check-the-numbers/` tells coding agents how to add checks like these.
+### Additional Excel verification
+
+We verified the cross-platform arbitrage calculations in Excel, independently of the Python pricing engine, using AI-assisted spreadsheet formulas.
+The example assumes 100 contract pairs, YES and NO ask prices of 40¢ and 55¢, fee coefficients of 7% and 4%, a 4% annual continuously compounded interest rate, six months until settlement, and no fee rounding.
+
+| Calculation | Excel result ($) |
+|---|---:|
+| Gross profit | 5.000000 |
+| YES transaction fees | 1.680000 |
+| NO transaction fees | 0.990000 |
+| Total upfront expenditure | 97.670000 |
+| Cost of carry | 1.919127 |
+| Net economic profit | 0.410873 |
+| Worst-case cash loss | -97.670000 |
+| Worst-case economic loss | -99.589127 |
+
+The results match the application's pricing methodology, including its assumption that cost of carry applies only to contract premiums. This provides a separate spreadsheet verification of the hypothetical example.
 
 ## How to run
 In a GitHub Codespace, or in VS Code on your laptop (first follow
@@ -95,9 +112,9 @@ examiner practice are in `AI_LOG.md`.
 ## Team contributions
 | Name | GitHub username | Main contributions |
 |---|---|---|
-| David Link | [username] | [e.g., formulas, tests and app] |
-| Colin Michener | [username] | [e.g., README method and data sections] |
-| [name] | [username] | [contribution] |
+| David Link | Davidlink04 | App development, pricing implementation, automated testing and deployment |
+| Colin Michener | Cmichener21 | App Development, Excel verification, financial methodology review, code review and documentation |
+
 
 ---
 
