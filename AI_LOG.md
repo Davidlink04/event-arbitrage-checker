@@ -34,25 +34,67 @@ second agent's opinion is not proof.
 | 2026-12-08 | 18bb7d4 | The README records independently checked Excel values, but no workbook or formula audit trail is stored in the repository | Medium | The README/AI log document the existing spreadsheet values and ChatGPT assistance; attaching or checking in a permitted workbook would make the Excel check directly reproducible | None; direct independent calculations and pytest provide the reproducible code checks |
 
 ## 3. Examiner practice
-Before the demo, run the examiner agent with `RUBRIC.md` and paste its report here. Practice scores
-do not determine grades.
+- **Date:** 2026-12-08
+- **Version reviewed:** `206c7aeb296b522fce046159e5754ee4cce08812`
+- **Roster:** David Link (`Davidlink04`); Colin Michener (`Cmichener21`)
 
-- Date and commit reviewed:
-- Team members (3-5), GitHub usernames, and own-commit links:
-- Evidence inspected and evidence it could not see:
+**Practice scores only:** The instructor determines grades.
 
+### Evidence limitations
+- Saved history confirms five answer-and-feedback exchanges and preserves the examiner's summaries, but not the students' verbatim wording. The first five responses below are summaries, not quotations or reconstructions.
+- Colin's answer to question six is recorded from his actual response after the Codespace stopped.
+- The examiner did not run pytest, open the live app, or audit the Excel workbook. The repository includes `Independent_Verification.xltx`; its contents were not independently inspected for this report.
+- The previous report's listed criterion scores totaled 87.5, not the stated 86.0. This report corrects that arithmetic.
+
+### Recovered questions and answer summaries
+1. **David — Financial purpose:** The saved examiner summary says the answer addressed whether a rule-based prediction-market gap remains profitable after fees, carry, and settlement mismatch.
+
+   **Feedback:** The core purpose was correct; the examiner noted the need to distinguish break-even confidence from an actual settlement probability.
+
+2. **Colin — Central calculation:** The saved summary records `5¢ − 1.68¢ − 0.99¢ − 1.92¢ = 0.41¢` per contract set.
+
+   **Feedback:** Correct; keep formula values and displayed units consistent.
+
+3. **David — Independent verification:** The saved summary records a slide-6 hand calculation, an Excel-style 100-contract check, and tests for hand examples and boundary cases.
+
+   **Feedback:** Good limitations and independent-check description. The examiner did not run the tests.
+
+4. **Colin — Changed input/failure case:** The saved summary records that zero time removes carry, changes net edge to 2.33¢, makes annualized return unavailable, and prevents incomplete or duplicate outcome rows from producing results.
+
+   **Feedback:** The core changed-input and failure behavior was correct.
+
+5. **David — Limitations and assumptions:** The saved summary records fill size, stale fee rates, simplified settlement mismatch, omitted costs, hypothetical quotes, and the distinction between observed and assumed inputs.
+
+   **Feedback:** Strong answer; the Fed example is also explicitly hypothetical.
+
+6. **Colin — Team decisions:** Colin said the team checked the app against slide 6 and 7 hand calculations and rebuilt the trade in Excel to avoid relying on the code to validate itself. He also said that, after the critic found carry was omitted from break-even confidence, the team showed both the cash loss (−97.67¢) and economic loss including foregone interest (−99.59¢), and based break-even on the economic loss.
+
+   **Feedback:** Strong, specific answer connecting verification and a corrected financial assumption to the risks they addressed. The values are consistent with those documented in the README and AI log.
+
+### Evidence inspected
+- `RUBRIC.md`, `README.md`, and this AI log
+- `pricing.py`, `app.py`, `tests/test_pricing.py`, and `tests/test_app.py` (inspected in the saved examiner session)
+- Git history and the own-account commit links below
+- `Independent_Verification.xltx` is present in the reviewed repository version; its contents were not audited
+
+### Criteria 1–6
 | Criterion | Level | Maximum | Awarded | Evidence and next step |
-|---|---|---|---|---|
-| 1. Finance | | 25 | | |
-| 2. Verification | | 25 | | |
-| 3. Working app | | 10 | | |
-| 4. Data and privacy | | 10 | | |
-| 5. Agent supervision | | 10 | | |
-| 6. Group presentation and demo (practice) | | 15 | | |
+|---|---:|---:|---:|---|
+| 1. Financial question, method, and correctness | 4 | 25 | 25.00 | The repository documents a bounded question, formulas, units, settlement-risk assumptions, and limitations; the saved practice summaries support the team's explanation. **Next step:** Continue distinguishing net edge, cash loss, economic loss, and break-even confidence. |
+| 2. Independent verification and tests | 3 | 25 | 21.25 | The README records hand calculations, identities, boundary and invalid-input tests, Excel comparison values, and 38 passing tests. The workbook is now present, but was not audited here; the examiner did not run tests. **Next step:** Keep the workbook formula trail and reproducible test output easy to inspect, and update any documentation that still says the workbook is not checked in. |
+| 3. Working app and reproducibility | 3 | 10 | 8.50 | The repository documents the Streamlit workflow, setup, input/output labels, invalid-input handling, and tests. The live app was not opened for this report. **Next step:** Prepare a screenshot or recording as a demo backup. |
+| 4. Data, assumptions, and privacy | 4 | 10 | 10.00 | The README says there is no live market data, labels defaults hypothetical, identifies sources and units, and describes limitations. This report does not establish privacy compliance. **Next step:** Re-check fee schedules and market-size assumptions before presenting historical defaults as current. |
+| 5. Agent supervision, critic review, and disclosure | 4 | 10 | 10.00 | The AI log records AI use, critic findings, team checks, fixes, and disagreements. The examiner practice includes the sixth answer and its feedback. **Next step:** Keep the reviewed version identified and record follow-up work prompted by this practice. |
+| 6. Group presentation and demo | 4 | 15 | 15.00 | The saved summaries cover purpose, calculation, verification, changed inputs/failure handling, and limitations; Colin's actual sixth answer explains implementation decisions and their rationale. **Next step:** Rehearse tracing one displayed output through its check and assumptions during the demo. |
 
-| Student | GitHub username | Own-account commit link | Criterion 7 (5 or 0) |
-|---|---|---|---|
-| | | | |
+**Shared team subtotal:** **89.75 / 95**
 
-Use the level conversion in `RUBRIC.md`. Mark evidence the examiner could not see "not assessed",
-and report a complete total only when every criterion is assessed.
+### Criterion 7
+| Student | GitHub username | Own-account commit link | Points |
+|---|---|---|---:|
+| Colin Michener | `Cmichener21` | https://github.com/Davidlink04/event-arbitrage-checker/commit/f945d1b02697116e9e88ca19cf7a80007eda2819 | 5 |
+| David Link | `Davidlink04` | https://github.com/Davidlink04/event-arbitrage-checker/commit/72db2bf32d6f4da336d9f0432c8d525bdca6a18f | 5 |
+
+**Colin's practice score:** 89.75 + 5 = 94.75 → **94.8 / 100**
+
+**David's practice score:** 89.75 + 5 = 94.75 → **94.8 / 100**
