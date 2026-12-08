@@ -60,7 +60,8 @@ def buy_set(
     Returns dollars for the whole position (contracts sets):
       cost, gross (payout - cost), fees (list, one per leg), total_fees, carry, net,
       worst_case (both legs pay $0 because the venues settle differently: -(cost + fees)),
-      breakeven_match (probability that the settlement rules match needed to break even).
+      breakeven_match (probability that the settlement rules match needed to break even,
+      including the cost of carry).
     """
     if not prices:
         raise ValueError("the set needs at least one contract")
@@ -84,7 +85,7 @@ def buy_set(
         "carry": carry,
         "net": net,
         "worst_case": worst_case,
-        "breakeven_match": breakeven_match_probability(net, worst_case),
+        "breakeven_match": breakeven_match_probability(net, worst_case - carry),
     }
 
 

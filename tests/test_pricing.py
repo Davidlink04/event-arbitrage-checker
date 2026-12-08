@@ -45,8 +45,9 @@ def test_slide6_worst_case(slide6):
 
 def test_slide6_breakeven_confidence(slide6):
     # Speaker notes: "you need over 99.5 percent confidence the rules match".
-    # By hand: 0.9767 / (0.0041 + 0.9767) = 0.9958
-    assert slide6["breakeven_match"] == pytest.approx(0.9958, abs=0.0001)
+    # By hand, including carry:
+    # (0.9767 + 0.0192) / (0.0041 + 0.9767 + 0.0192) = 0.9959
+    assert slide6["breakeven_match"] == pytest.approx(0.9959, abs=0.0001)
     assert slide6["breakeven_match"] > 0.995
 
 

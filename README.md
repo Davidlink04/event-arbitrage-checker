@@ -44,7 +44,7 @@ Users type in their own quotes; nothing is downloaded or stored. There are no fi
 - **Cost of carry** $= \text{cost} \times (e^{rT}-1)$, continuous compounding (Hull, Ch. 4).
 - **Net edge** $=$ gross $-$ fees $-$ carry.
 - **Settlement risk:** if the venues read the event differently, both legs can pay \$0 and we
-  lose the cost and the fees. The break-even confidence $q$ solves
+  lose the cost and the fees. The break-even confidence includes the cost of carry and $q$ solves
   $q \cdot \text{net} + (1-q) \cdot \text{worst case} = 0$.
 
 ## Tests
@@ -98,66 +98,6 @@ examiner practice are in `AI_LOG.md`.
 | David Link | [username] | [e.g., formulas, tests and app] |
 | Colin Michener | [username] | [e.g., README method and data sections] |
 | [name] | [username] | [contribution] |
-
----|---|---|---|
-| Kalshi YES ask / Polymarket NO ask | 40¢ / 55¢ | Slide 6, hypothetical | Assumed |
-| Fee rates | 0.07 (Kalshi), 0.04 (Polymarket politics) | Slide 6, from the venues' published fee schedules (Nov 2026) | Assumed; check current schedules |
-| Risk-free rate, time to settlement | 4%, 6 months | Slide 6 | Assumed |
-| Fed meeting bids/asks | Cut 18/20, Hold 68/70, Hike 5/7 | Made up for the example | Assumed |
-
-## Method
-- **No-arbitrage:** YES + NO pays \$1 for sure, and exactly one outcome of an event pays \$1, so
-  each set should cost \$1 (Hull's law of one price, as in our futures arbitrage problems).
-- **Gross gap:** buying, $1 - \sum \text{asks}$; selling, $\sum \text{bids} - 1$. Selling YES at bid
-  $b$ is done by buying NO at $1-b$, which is how the venues let you go short.
-- **Taker fee** per contract $= \text{rate} \times P \times (1-P)$, optionally rounded up to the cent.
-- **Cost of carry** $= \text{cost} \times (e^{rT}-1)$, continuous compounding (Hull, Ch. 4).
-- **Net edge** $=$ gross $-$ fees $-$ carry.
-- **Settlement risk:** if the venues read the event differently, both legs can pay \$0 and we
-  lose the cost and the fees. The break-even confidence $q$ solves
-  $q \cdot \text{net} + (1-q) \cdot \text{worst case} = 0$.
-
-## Tests
-Run `pytest` (32 tests). Each compares the code with a number established independently:
-- `tests/test_pricing.py`
-  - **Slide 6 worked example** (hand calculation in our presentation): gross +5.00¢, fees
-    1.68¢ and 0.99¢, carry 1.92¢, net +0.41¢, worst case −97.67¢, break-even confidence above 99.5%.
-  - **Slide 7 class question** (hand calculation in our speaker notes): selling YES at 30¢ and
-    72¢ collects \$1.02, fees 2.88¢, net −0.88¢.
-  - **Fed set** (hand calculation in the test's comment): gross +3¢, fees 3.0457¢, net −0.0457¢.
-  - **Identities and limits:** the fee is the same at P and 1 − P and largest at 50¢ (rate/4);
-    zero fees and zero time give net = gross; long + short has no edge; carry ≈ capital × r × T
-    for small rT; carry rises with r and T; the position scales with the number of contracts.
-  - **Edge cases:** rounding \$1.68 must not become \$1.69 (float error); prices of 0, 1 or
-    outside them, negative fee rates, zero contracts, negative time and empty sets are rejected.
-- `tests/test_app.py`: the app runs and shows the slide 6 and slide 7 results and the right
-  message when there is no gap.
-- Tolerance: 1/100 of a cent. What the tests cannot show: whether the fee rates are current, and
-  whether real order books have enough size at the quoted price.
-
-The agent skill in `.agents/skills/check-the-numbers/` tells coding agents how to add checks like these.
-
-## How to run
-In a GitHub Codespace, or in VS Code on your laptop (first follow
-[`docs/local-setup.md`](docs/local-setup.md); this also works where Codespaces are blocked):
-```
-pip install -r requirements.txt
-pytest
-streamlit run app.py
-```
-New to Streamlit? [`docs/streamlit.md`](docs/streamlit.md) explains how an app works (the script
-reruns from top to bottom on every click), with caching, layout and deployment.
-
-## Limitations
-[What the app cannot tell you. Which inputs are scenarios rather than observed prices?]
-
-## AI use
-[Short summary. Details in `AI_LOG.md`.]
-
-## Team contributions
-| Name | GitHub username | Main contributions |
-|---|---|---|
-| | | |
 
 ---
 

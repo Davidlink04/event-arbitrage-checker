@@ -94,7 +94,11 @@ with tab1:
     m1, m2, m3 = st.columns(3)
     m1.metric("Net edge per contract", cents(res["net"] / n))
     yearly = (res["net"] / res["cost"]) / T * 100 if T > 0 else None
-    m2.metric("Net return a year", f"{yearly:.2f}%" if yearly is not None else "n/a")
+    m2.metric(
+        "Simple annualized net return",
+        f"{yearly:.2f}%" if yearly is not None else "n/a",
+        help="(net ÷ cost) ÷ T, not compounded",
+    )
     m3.metric(
         "Break-even confidence in rules",
         f"{res['breakeven_match']:.2%}" if res["net"] > 0 else "never worth it"
@@ -154,7 +158,7 @@ with tab2:
             "Outcome": ["Cut", "Hold", "Hike"],
             "Bid (¢)": [18.0, 68.0, 5.0],
             "Ask (¢)": [20.0, 70.0, 7.0],
-            "Fee rate": [0.07, 0.07, 0.07],
+            "Fee rate (decimal, 0.07 = 7%)": [0.07, 0.07, 0.07],
         }
     )
     st.caption("Default: a hypothetical Fed meeting on one venue. Add or delete rows for other events.")
@@ -166,14 +170,16 @@ with tab2:
         problems.append("Enter at least two outcomes.")
     elif not ((edited["Bid (¢)"] > 0) & (edited["Ask (¢)"] < 100) & (edited["Bid (¢)"] <= edited["Ask (¢)"])).all():
         problems.append("Each bid must be above 0¢, each ask below 100¢, and each bid at or below its ask.")
-    elif (edited["Fee rate"] < 0).any():
+    elif (edited["Fee rate (decimal, 0.07 = 7%)"] < 0).any():
         problems.append("Fee rates cannot be negative.")
+    elif (edited["Fee rate (decimal, 0.07 = 7%)"] > 0.5).any():
+        problems.append("Fee rates cannot exceed 0.5 (50%).")
     if problems:
         st.error(" ".join(problems) + " No results shown.")
     else:
         bids = (edited["Bid (¢)"] / 100).tolist()
         asks = (edited["Ask (¢)"] / 100).tolist()
-        rates = edited["Fee rate"].tolist()
+        rates = edited["Fee rate (decimal, 0.07 = 7%)"].tolist()
         kw = dict(r=r, T=T, contracts=int(contracts), round_up=round_up)
         buy = buy_set(asks, rates, 1.0, **kw)
         sell = sell_set(bids, rates, **kw)

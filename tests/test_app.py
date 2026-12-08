@@ -10,7 +10,7 @@ def test_app_shows_slide6_numbers():
     at = AppTest.from_file("../app.py", default_timeout=60).run()
     assert not at.exception
     assert metric(at, "Net edge per contract") == "+0.41¢"           # slide 6
-    assert metric(at, "Break-even confidence in rules") == "99.58%"
+    assert metric(at, "Break-even confidence in rules") == "99.59%"
     assert any("survives" in s.value for s in at.success)
 
 
