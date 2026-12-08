@@ -1,8 +1,8 @@
 # Does the arbitrage survive? An event-contract arbitrage checker
 
-MSF 8615 Derivatives, Villanova University · Team: David Link, Colin Michener, [add teammates]
+MSF 8615 Derivatives, Villanova University · Team: David Link, Colin Michener
 
-**Live app:** [Streamlit link, once deployed]
+**Live app:** (https://event-arbitrage-checker.streamlit.app)
 
 ## The question
 Prediction-market prices sometimes break the no-arbitrage rules: YES on one venue plus NO on
