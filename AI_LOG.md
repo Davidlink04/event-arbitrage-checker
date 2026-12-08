@@ -9,7 +9,10 @@ to explain at the demo.
 
 | Date | Who | Tool and model | What we asked | What we kept or changed | How we checked it |
 |---|---|---|---|---|---|
-| 2026-10-20 | (name) | GitHub Copilot, Auto | Explain pricing.py and the tests | Nothing changed | Read the code and ran pytest |
+| 2026-12-07 | David Link | Claude (Opus 5.5, claude.ai) | Read the course template, rubric and our prediction-markets slides; propose an app that extends the presentation | Kept the idea: check whether a YES + NO or all-outcomes gap survives fees, carry and settlement risk. Bounded to hand-entered quotes, no live data | Checked the scope against RUBRIC.md |
+| 2026-12-07 | David Link | Claude (Opus 5.5, claude.ai) | Write `pricing.py` (fees, carry, buy/sell a set, break-even confidence) with tests against our slide 6 and 7 numbers | Kept. Selling modeled as buying NO at 1 − bid, so one function covers both. Added a fee-rounding option (Kalshi rounds up per order) | 28 tests: slide 6 and 7 hand calculations, a Fed hand calculation, identities; [re-did slide 6 by hand ourselves: name] |
+| 2026-12-07 | David Link | Claude (Opus 5.5, claude.ai) | Write `app.py`: two tabs (two venues; all outcomes) plus a method tab | Kept; we asked for verdicts written from the numbers and a "hypothetical quotes" warning | 4 app smoke tests; opened the app and compared the table with slide 6 |
+| 2026-12-07 | David Link | Claude (Opus 5.5, claude.ai) | Fill in README, PLAN.md and this log | Edited team names and contributions ourselves | Read through each section |
 
 ## 2. Critic review
 Run the critic agent in a **new chat session**, before each milestone and before the demo. Log every

@@ -8,7 +8,8 @@ and current. When an agent makes the same mistake twice, add a rule here.
 - Teams have 3-5 students. Each member needs at least one own-account commit visible on GitHub.
 - Read RUBRIC.md for assessment criteria. Do not alter it to improve a score.
 - MSF 8615 Derivatives (Villanova) student team project, built with Streamlit.
-- App: [one sentence: what question does the app help a user answer?]
+- App: does an apparent prediction-market arbitrage (YES + NO, or all outcomes of one event, costing
+  less than $1) still make money after taker fees, the cost of carry and settlement-rule risk?
 - Users: classmates and recruiters. Explain every result in plain English on screen.
 
 ## Structure
