@@ -11,7 +11,14 @@ from math import exp
 
 import pytest
 
-from pricing import breakeven_match_probability, buy_set, carry_cost, sell_set, taker_fee
+from pricing import (
+    breakeven_match_probability,
+    buy_set,
+    carry_cost,
+    fee_sensitivity_curve,
+    sell_set,
+    taker_fee,
+)
 
 CENT = 0.0001  # tolerance: 1/100 of a cent, in dollars
 
@@ -41,6 +48,21 @@ def test_slide6_net_edge(slide6):
 
 def test_slide6_worst_case(slide6):
     assert slide6["worst_case"] == pytest.approx(-0.9767, abs=CENT)  # -97.67 cents
+
+
+def test_worst_case_cash_and_economic_loss_match_excel_check():
+    # Independent Excel verification recorded in README.md, for 100 contracts:
+    # cash loss = -$97.67; carry = $1.919127; economic loss = -$99.589127.
+    res = buy_set(
+        [0.40, 0.55],
+        [0.07, 0.04],
+        r=0.04,
+        T=0.5,
+        contracts=100,
+    )
+    assert res["worst_case"] == pytest.approx(-97.67, abs=1e-6)
+    assert res["carry"] == pytest.approx(1.919127, abs=1e-6)
+    assert res["worst_case_economic"] == pytest.approx(-99.589127, abs=1e-6)
 
 
 def test_slide6_breakeven_confidence(slide6):
@@ -130,6 +152,20 @@ def test_fee_rounding_ignores_float_artefacts():
 def test_breakeven_formula_by_hand():
     # q x 1 + (1 - q) x (-9) = 0  =>  q = 0.9
     assert breakeven_match_probability(1.0, -9.0) == pytest.approx(0.9, abs=1e-12)
+
+
+def test_fee_sensitivity_uses_order_size_and_rounding():
+    # Independent hand calculation from the stated fee formula: with a fixed 5c gap and five sets,
+    # gross profit is 25c; YES fees round from 8.4c to 9c and NO fees from 4.95c to 5c.
+    # Net is 11c total, or 2.2c per contract. With one unrounded set, it is 2.33c.
+    rounded = dict(
+        fee_sensitivity_curve(0.05, [0.07, 0.04], r=0, T=0, contracts=5, round_up=True)
+    )
+    unrounded = dict(
+        fee_sensitivity_curve(0.05, [0.07, 0.04], r=0, T=0, contracts=1, round_up=False)
+    )
+    assert rounded[40] == pytest.approx(2.2, abs=1e-12)
+    assert unrounded[40] == pytest.approx(2.33, abs=1e-12)
 
 
 # ---------- Invalid inputs ----------

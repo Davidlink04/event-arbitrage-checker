@@ -59,7 +59,8 @@ def buy_set(
 
     Returns dollars for the whole position (contracts sets):
       cost, gross (payout - cost), fees (list, one per leg), total_fees, carry, net,
-      worst_case (both legs pay $0 because the venues settle differently: -(cost + fees)),
+      worst_case (cash loss if all legs pay $0: -(cost + fees)),
+      worst_case_economic (cash loss less the carry opportunity cost),
       breakeven_match (probability that the settlement rules match needed to break even,
       including the cost of carry).
     """
@@ -77,6 +78,7 @@ def buy_set(
     carry = carry_cost(cost, r, T)  # on the premium tied up; fees are left out (small)
     net = gross - total_fees - carry
     worst_case = -(cost + total_fees)
+    worst_case_economic = worst_case - carry
     return {
         "cost": cost,
         "gross": gross,
@@ -85,7 +87,8 @@ def buy_set(
         "carry": carry,
         "net": net,
         "worst_case": worst_case,
-        "breakeven_match": breakeven_match_probability(net, worst_case - carry),
+        "worst_case_economic": worst_case_economic,
+        "breakeven_match": breakeven_match_probability(net, worst_case_economic),
     }
 
 
@@ -101,14 +104,48 @@ def sell_set(bids: list[float], fee_rates: list[float], **kwargs) -> dict:
 
 
 def breakeven_match_probability(net: float, worst_case: float) -> float:
-    """Probability q that the venues settle the same way, at which the trade breaks even.
+    """Break-even probability q for matching rules vs. the worst economic loss.
 
-    q * net + (1 - q) * worst_case = 0  =>  q = -worst_case / (net - worst_case).
+    Assumes only two settlement states: matching rules earn `net`; mismatched rules incur
+    `worst_case`, including carry. q * net + (1 - q) * worst_case = 0.
     Returns 1.0 when net <= 0: no confidence in the rules makes a losing trade worth it.
     """
     if net <= 0:
         return 1.0
     return -worst_case / (net - worst_case)
+
+
+def fee_sensitivity_curve(
+    gap: float,
+    fee_rates: list[float],
+    r: float,
+    T: float,
+    contracts: int = 1,
+    round_up: bool = False,
+) -> list[tuple[int, float]]:
+    """Return (YES ask cents, net edge cents per contract) for a fixed buy-set gap.
+
+    gap is dollars per contract set; r is a continuous annual rate as a decimal; T is years.
+    Fees are calculated on the selected order size and rounded per order when round_up is True.
+    """
+    if len(fee_rates) != 2:
+        raise ValueError("fee sensitivity requires exactly two fee rates")
+
+    points = []
+    for cents in range(1, 100):
+        yes_price = cents / 100
+        no_price = 1 - yes_price - gap
+        if 0 < no_price < 1:
+            result = buy_set(
+                [yes_price, no_price],
+                fee_rates,
+                r=r,
+                T=T,
+                contracts=contracts,
+                round_up=round_up,
+            )
+            points.append((cents, result["net"] / contracts * 100))
+    return points
 
 
 def _check_price(price: float) -> None:

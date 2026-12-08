@@ -16,12 +16,14 @@ and the risk that two venues settle the same event differently?** The app builds
   taker fee rate, the risk-free rate, time to settlement, number of contracts, and whether fees
   are rounded up to a whole cent per order.
 - **Outputs:**
-  - *Same event, two venues:* a line-by-line table (gross gap, each fee, carry, net edge, worst
-    case if the venues settle differently), the net return a year, the break-even confidence that
-    the settlement rules match, a verdict written from the numbers, and a chart of how the net
-    edge changes with the price level for the same gap (fees peak at 50¢).
+  - *Same event, two venues:* a line-by-line table (gross gap, each fee, carry, net edge, worst-case
+    cash loss, and worst-case economic loss including carry), the net return a year, the break-even
+    confidence that the settlement rules match, a verdict written from the numbers, and a chart of
+    how the net edge changes with the price level for the same gap (fees peak at 50¢). The chart
+    uses the selected contract quantity and per-order fee-rounding setting.
   - *All outcomes of one event:* gross and net edge from buying every outcome at the ask or
-    selling every outcome at the bid.
+    selling every outcome at the bid. Rows must be complete and unique, and the listed outcomes
+    must be mutually exclusive and collectively exhaustive.
 
 ## Data
 **No market data.** Every default is a hypothetical quote taken from the worked examples in our
@@ -41,27 +43,41 @@ Users type in their own quotes; nothing is downloaded or stored. There are no fi
 - **Gross gap:** buying, $1 - \sum \text{asks}$; selling, $\sum \text{bids} - 1$. Selling YES at bid
   $b$ is done by buying NO at $1-b$, which is how the venues let you go short.
 - **Taker fee** per contract $= \text{rate} \times P \times (1-P)$, optionally rounded up to the cent.
-- **Cost of carry** $= \text{cost} \times (e^{rT}-1)$, continuous compounding (Hull, Ch. 4).
+- **Cost of carry** $= \text{premium} \times (e^{rT}-1)$, continuous compounding (Hull, Ch. 4).
+  It is the time value of money (opportunity cost) for premium capital tied up until settlement,
+  not an up-front cash charge; carry applies to premium only and fees are excluded. The risk-free
+  rate is continuous and annual, and $T$ is years.
 - **Net edge** $=$ gross $-$ fees $-$ carry.
-- **Settlement risk:** if the venues read the event differently, both legs can pay \$0 and we
-  lose the cost and the fees. The break-even confidence includes the cost of carry and $q$ solves
-  $q \cdot \text{net} + (1-q) \cdot \text{worst case} = 0$.
+- **Worst-case cash loss** is the premium plus fees paid if both legs pay \$0. **Worst-case
+  economic loss** also includes the carry opportunity cost.
+- **Settlement risk:** break-even rule-match confidence uses a two-state assumption: either the
+  venues settle consistently and the trade earns its net edge, or they mismatch and both legs pay
+  \$0, resulting in the worst-case economic loss. The threshold $q$ solves
+  $q \cdot \text{net} + (1-q) \cdot \text{worst-case economic loss} = 0$. It is a break-even
+  threshold, not an estimate of the actual settlement-rule match probability; other mismatch
+  outcomes are not modeled.
 
 ## Tests
-Run `pytest` (32 tests). Each compares the code with a number established independently:
+Run `pytest` (38 tests). Each compares the code with a number established independently:
 - `tests/test_pricing.py`
   - **Slide 6 worked example** (hand calculation in our presentation): gross +5.00¢, fees
     1.68¢ and 0.99¢, carry 1.92¢, net +0.41¢, worst case −97.67¢, break-even confidence above 99.5%.
   - **Slide 7 class question** (hand calculation in our speaker notes): selling YES at 30¢ and
     72¢ collects \$1.02, fees 2.88¢, net −0.88¢.
   - **Fed set** (hand calculation in the test's comment): gross +3¢, fees 3.0457¢, net −0.0457¢.
+  - **Cash and economic downside**: the 100-contract case matches the independently recorded Excel
+    values of −\$97.67 cash loss, \$1.919127 carry, and −\$99.589127 economic loss.
+  - **Fee sensitivity chart**: a hand-aggregated five-contract example verifies order-level cent
+    rounding and the resulting per-contract point; the Streamlit regression test checks that the
+    selected size and rounding setting reach the rendered chart.
   - **Identities and limits:** the fee is the same at P and 1 − P and largest at 50¢ (rate/4);
     zero fees and zero time give net = gross; long + short has no edge; carry ≈ capital × r × T
     for small rT; carry rises with r and T; the position scales with the number of contracts.
   - **Edge cases:** rounding \$1.68 must not become \$1.69 (float error); prices of 0, 1 or
     outside them, negative fee rates, zero contracts, negative time and empty sets are rejected.
-- `tests/test_app.py`: the app runs and shows the slide 6 and slide 7 results and the right
-  message when there is no gap.
+- `tests/test_app.py`: verifies slide 6 and 7, no-gap behavior, positive net edge at zero time,
+  rendered fee-sensitivity values for selected size/rounding, and rejection of incomplete or
+  duplicate outcome rows.
 - Tolerance: 1/100 of a cent. What the tests cannot show: whether the fee rates are current, and
   whether real order books have enough size at the quoted price.
 
@@ -100,7 +116,8 @@ reruns from top to bottom on every click), with caching, layout and deployment.
 - It assumes your whole size fills at the quoted price; deeper in the book prices are worse.
 - Fee schedules change and differ by market category; the defaults are what we found in Nov 2026.
 - The worst case (both legs pay \$0) is a simplification: mismatched rules could also make both
-  legs pay \$1. Within one venue the settlement risk is small, so tab 2 does not apply it.
+  legs pay \$1. The break-even confidence uses only the match/mismatch two-state model; it is not a
+  probability forecast. Within one venue the settlement risk is small, so tab 2 does not apply it.
 - Carry is charged on the premium paid, not on fees, and ignores interest some venues pay on
   balances. Withdrawal fees, gas fees and taxes are left out.
 - Not investment advice: it is a teaching tool for the no-arbitrage argument.
@@ -112,8 +129,8 @@ examiner practice are in `AI_LOG.md`.
 ## Team contributions
 | Name | GitHub username | Main contributions |
 |---|---|---|
-| David Link | Davidlink04 | App development, pricing implementation, automated testing and deployment |
-| Colin Michener | Cmichener21 | App Development, Excel verification, financial methodology review, code review and documentation |
+| David Link | Davidlink04 | App development, pricing implementation, automated testing and deployment; [own-account commit](https://github.com/Davidlink04/event-arbitrage-checker/commit/72db2bf32d6f4da336d9f0432c8d525bdca6a18f) |
+| Colin Michener | Cmichener21 | App Development, Excel verification, financial methodology review, code review and documentation; [own-account commit](https://github.com/Davidlink04/event-arbitrage-checker/commit/f945d1b02697116e9e88ca19cf7a80007eda2819) |
 
 
 ---

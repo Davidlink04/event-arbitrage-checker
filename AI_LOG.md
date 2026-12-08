@@ -15,6 +15,7 @@ to explain at the demo.
 | 2026-12-07 | David Link | Claude (Opus 5.5, claude.ai) | Fill in README, PLAN.md and this log | Edited team names and contributions ourselves | Read through each section |
 | 2026-12-07 | David Link | GitHub Copilot, critic agent (fresh chat) | Review pricing.py, app.py and the tests; try to make the numbers wrong | Four findings, all real (see section 2) | We checked each finding ourselves before fixing |
 | 2026-12-07 | David Link | GitHub Copilot, Agent mode | Fix the four findings one at a time, show each diff, run pytest | Kept all four fixes | Read each diff; pytest 32 passed; checked 99.59% and the fee-rate error in the live app |
+| 2026-12-08 |  | GitHub Copilot (VS Code; model not exposed) | Review the app and formulas for the requested robustness fixes, regressions, README commit links, and documentation of the team's Excel verification | Fixed the zero-time success crash; applied selected quantity and fee rounding to chart calculations; rejected incomplete and duplicate outcomes; distinguished cash and economic loss; clarified time value and the two-state break-even assumption. Recorded the existing Excel verification assistance without claiming a new workbook run or examiner result. | 38 pytest tests passed, including a rendered-chart check with five rounded contracts and checks against hand calculations and the Excel values already recorded in README.md |
 
 ## 2. Critic review
 Run the critic agent in a **new chat session**, before each milestone and before the demo. Log every

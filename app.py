@@ -8,7 +8,7 @@ import altair as alt
 import pandas as pd
 import streamlit as st
 
-from pricing import buy_set, sell_set
+from pricing import buy_set, fee_sensitivity_curve, sell_set
 
 st.set_page_config(page_title="Event-contract arbitrage checker", page_icon="⚖️")
 st.title("Does the arbitrage survive?")
@@ -48,7 +48,8 @@ with st.sidebar:
     )
     st.caption(
         "Taker fee per contract = rate × P × (1 − P). Carry = cost × (e^(rT) − 1), the interest "
-        "you give up while your money waits for settlement."
+        "you give up while your money waits for settlement. This is an opportunity cost, not an "
+        "up-front cash charge; carry applies to premiums only."
     )
 
 tab1, tab2, tab3 = st.tabs(["Same event, two venues", "All outcomes of one event", "Method and checks"])
@@ -72,21 +73,24 @@ with tab1:
     table = pd.DataFrame(
         {
             "Line": ["Gross gap", f"{name_a} fee", f"{name_b} fee", "Cost of carry", "Net edge",
-                     "If both legs settle against you"],
+                     "Worst-case cash loss (both pay $0)",
+                     "Worst-case economic loss (incl. carry)"],
             "Calculation": [
                 f"1 − ({yes_ask:.2f} + {no_ask:.2f})",
                 f"{rate_a:.3f} × {yes_ask:.2f} × {1 - yes_ask:.2f}",
                 f"{rate_b:.3f} × {no_ask:.2f} × {1 - no_ask:.2f}",
                 f"{yes_ask + no_ask:.2f} × (e^({r:.3f}×{T:.2f}) − 1)",
                 "gross − fees − carry",
-                "lose the cost and the fees",
+                "premium + fees leave cash",
+                "cash loss + carry opportunity cost",
             ],
             "Per contract": [cents(v / n) for v in
                              [res["gross"], -res["fees"][0], -res["fees"][1], -res["carry"],
-                              res["net"], res["worst_case"]]],
+                              res["net"], res["worst_case"], res["worst_case_economic"]]],
             f"Total ({n:,} contract{'s' if n > 1 else ''})": [money(v) for v in
                                          [res["gross"], -res["fees"][0], -res["fees"][1],
-                                          -res["carry"], res["net"], res["worst_case"]]],
+                                          -res["carry"], res["net"], res["worst_case"],
+                                          res["worst_case_economic"]]],
         }
     )
     st.dataframe(table, hide_index=True, width="stretch")
@@ -112,26 +116,32 @@ with tab1:
             f"{(res['total_fees'] + res['carry']) / n * 100:.2f}¢ per contract."
         )
     else:
+        annualized_text = (
+            f"about {yearly:.2f}% a year on {res['cost'] / n * 100:.0f}¢ invested"
+            if yearly is not None
+            else "annualized return is unavailable at zero time to settlement"
+        )
         st.success(
-            f"A {res['net'] / n * 100:.2f}¢ edge per contract survives fees and carry, about "
-            f"{yearly:.2f}% a year on {res['cost'] / n * 100:.0f}¢ invested. But if the venues settle "
-            f"differently you lose up to {-res['worst_case'] / n * 100:.2f}¢, so the trade only pays "
-            f"if you are more than {res['breakeven_match']:.2%} sure their rules match."
+            f"A {res['net'] / n * 100:.2f}¢ edge per contract survives fees and carry, {annualized_text}. "
+            f"If the venues settle differently and both legs pay \\$0, the cash loss is "
+            f"{-res['worst_case'] / n * 100:.2f}¢ per contract and the economic loss including carry "
+            f"is {-res['worst_case_economic'] / n * 100:.2f}¢. The break-even rule-match confidence "
+            f"is {res['breakeven_match']:.2%} under the two-state assumption described below."
         )
 
     st.markdown("##### Where in the price range do fees hurt most?")
     st.caption(
         f"Keeps your gap of {res['gross'] / n * 100:.1f}¢ fixed and moves the YES price. Fees scale with "
-        "P × (1 − P), so they are largest near 50¢."
+        "P × (1 − P), so they are largest near 50¢. The selected contract quantity and per-order "
+        "fee-rounding setting are applied; the vertical axis is net cents per contract."
     )
     gap = 1 - (yes_ask + no_ask)
-    rows = []
-    for c in range(1, 100):
-        p = c / 100
-        q = 1 - p - gap
-        if 0 < q < 1:
-            rr = buy_set([p, q], [rate_a, rate_b], 1.0, r, T, 1, round_up)
-            rows.append({"YES ask on venue A (¢)": c, "Net edge (¢)": rr["net"] * 100})
+    rows = [
+        {"YES ask on venue A (¢)": cents, "Net edge (¢)": net_cents}
+        for cents, net_cents in fee_sensitivity_curve(
+            gap, [rate_a, rate_b], r, T, n, round_up
+        )
+    ]
     if rows:
         chart_df = pd.DataFrame(rows)
         line = alt.Chart(chart_df).mark_line().encode(
@@ -150,8 +160,10 @@ with tab1:
 with tab2:
     st.subheader("Buy every outcome, or sell every outcome")
     st.markdown(
-        "Exactly one outcome pays \\$1. If the asks add up to less than \\$1, buy all of them. "
-        "If the bids add up to more than \\$1, sell all of them (each sale is a NO bought at 1 − bid)."
+        "Enter every possible outcome exactly once. Outcomes must be **mutually exclusive and "
+        "collectively exhaustive**: exactly one outcome pays \\$1. If the asks add up to less than "
+        "\\$1, buy all of them. If the bids add up to more than \\$1, sell all of them (each sale is "
+        "a NO bought at 1 − bid)."
     )
     default = pd.DataFrame(
         {
@@ -164,9 +176,17 @@ with tab2:
     st.caption("Default: a hypothetical Fed meeting on one venue. Add or delete rows for other events.")
     edited = st.data_editor(default, num_rows="dynamic", hide_index=True, key="set_table",
                             width="stretch")
-    edited = edited.dropna()
     problems = []
-    if len(edited) < 2:
+    outcome_names = edited["Outcome"].astype("string").str.strip()
+    incomplete = edited.isna().any(axis=1) | outcome_names.eq("").fillna(True)
+    if incomplete.any():
+        problems.append(
+            "Every outcome row must include a unique outcome name, bid, ask, and fee rate; "
+            "remove unused rows."
+        )
+    elif outcome_names.str.casefold().duplicated().any():
+        problems.append("Outcome names must be unique; remove duplicate outcome rows.")
+    elif len(edited) < 2:
         problems.append("Enter at least two outcomes.")
     elif not ((edited["Bid (¢)"] > 0) & (edited["Ask (¢)"] < 100) & (edited["Bid (¢)"] <= edited["Ask (¢)"])).all():
         problems.append("Each bid must be above 0¢, each ask below 100¢, and each bid at or below its ask.")
@@ -201,7 +221,9 @@ with tab2:
         else:
             st.success(f"A {best / n * 100:.2f}¢ edge per set survives fees and carry.")
         st.caption(
-            "Within one venue the settlement-rule risk is small: all outcomes settle under one rulebook. "
+            "Model assumption: exactly one listed outcome settles at \\$1 and all others at \\$0. "
+            "Outcomes must be mutually exclusive and collectively exhaustive. Within one venue the "
+            "settlement-rule risk is small: all outcomes settle under one rulebook. "
             "Fees and carry use the same formulas as the first tab."
         )
 
@@ -218,19 +240,29 @@ cost the same. YES + NO pays \$1 for sure, so it should cost \$1.
 **Formulas** (per contract, prices in dollars):
 - Gross gap $= 1 - \sum \text{asks}$ (buying) or $\sum \text{bids} - 1$ (selling)
 - Taker fee $= \text{rate} \times P \times (1-P)$ on each leg
-- Cost of carry $= \text{cost} \times (e^{rT} - 1)$, continuous compounding (Hull, Ch. 4)
+- Cost of carry $= \text{premium} \times (e^{rT} - 1)$, continuous compounding (Hull, Ch. 4).
+  It is the time value of money / opportunity cost of tying up the premium, not an up-front cash
+  charge; fees are excluded from carry. The rate is annual and continuously compounded, and $T$
+  is years.
 - Net edge $=$ gross $-$ fees $-$ carry
-- Settlement risk: if the venues settle differently, both legs can pay \$0 and you lose the cost and
-  the fees. Break-even confidence $q$ solves $q \cdot \text{net} + (1-q)\cdot\text{worst case} = 0$.
+- Worst-case cash loss $=$ premium plus fees if both legs pay \$0. Worst-case economic loss also
+  includes the carry opportunity cost.
+- Break-even rule-match confidence $q$ solves
+  $q \cdot \text{net} + (1-q)\cdot\text{worst-case economic loss} = 0$. This is a **two-state
+  assumption**: either both venues settle consistently and earn the modeled net edge, or they
+  mismatch and both legs pay \$0. It is a break-even threshold, not a forecast of the actual
+  probability; other mismatch outcomes are not modeled.
 
 **Assumptions** (labelled, not observed):
 - You get your whole size at the quoted ask (or bid); deeper size costs more.
 - Fee rates are inputs; the defaults are from our November 2026 presentation. Check each venue's
   current fee schedule.
 - Carry is charged on the premium paid; fees are paid up front and left out of carry.
-- The worst case assumes both legs pay \$0. They could also both pay \$1.
+- The worst case assumes both legs pay \$0. They could also both pay \$1; only the \$0 state is
+  used in the two-state break-even calculation.
 
-**Checks:** 28 pytest tests compare these formulas with the worked examples on slides 6 and 7 of our
-presentation, a hand calculation for the Fed set, and identities (see the README).
+**Checks:** 38 pytest tests compare these formulas with the worked examples on slides 6 and 7 of our
+presentation, a hand calculation for the Fed set, independently checked downside and sensitivity
+examples, and identities (see the README).
 """
     )
