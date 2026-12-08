@@ -4,8 +4,8 @@ The team's working plan. Agents read and update this file, so a new session can 
 the last one stopped. Keep it short; replace old content instead of adding to it.
 
 ## Current goal
-Complete targeted app robustness, validation, risk explanation, regression-test, and documentation
-updates for the Dec 8, 2026 demo.
+Complete the Dec 8, 2026 demo, with the application fixes on commit 18bb7d4 reviewed and the
+remaining rubric documentation and deployment steps tracked.
 
 ## Decisions so far
 - 2026-12-07: prices in dollars per contract (0.40 = 40¢) inside `pricing.py`; the app takes cents.
@@ -23,12 +23,17 @@ updates for the Dec 8, 2026 demo.
 - 2026-12-08: regression tests cover zero-time positive profit, selected chart size and rounding,
   incomplete/duplicate rows, and cash versus economic loss; team Excel results are documented as
   prior spreadsheet verification, not a new Excel run.
+- 2026-12-08: a final critic review of commit 18bb7d4 found no material financial or functional
+  error. Colin Michener supervised the review; ChatGPT-assisted code review and Excel verification
+  are disclosed in AI_LOG.md. pytest passed all 38 tests.
+- 2026-12-08: no application code was changed during the final documentation review.
 
 ## Next steps
-1. Team members review the changes and run `pytest` before committing.
-2. Deploy on share.streamlit.io and confirm the published app reflects these changes.
-3. Run the critic in a fresh chat; log findings in AI_LOG.md section 2.
-4. Run the examiner when ready; paste only its actual report in AI_LOG.md section 3.
+1. Commit and push the critic-review and project-plan documentation updates.
+2. Deploy on share.streamlit.io and confirm the published app reflects the current commit.
+3. Run the examiner when ready; paste only its actual report in AI_LOG.md section 3.
 
 ## Open questions
 - Are the default fee rates still current? Check Kalshi's and Polymarket's fee pages.
+- Should the team add a permitted, reproducible Excel workbook to the repository for the separate
+  spreadsheet verification, or keep it as documented prior verification only?
